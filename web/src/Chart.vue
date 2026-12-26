@@ -11,7 +11,7 @@ import {
   createChart,
 } from 'lightweight-charts';
 import { Bar, ema, periodStart, sma } from './indicators';
-import { Drawing, createDrawingLayer } from './drawings';
+import { Drawing, createDrawingLayer, newId } from './drawings';
 import DrawingBar from './DrawingBar.vue';
 import { IctOption, Mark, Trend, analyze, divergence } from './ict';
 
@@ -31,6 +31,8 @@ const emit = defineEmits<{
   status: [text: string];
   drawn: [list: Drawing[]];
   toolDone: [];
+  undo: [];
+  redo: [];
   trend: [value: Trend];
 }>();
 
@@ -57,6 +59,41 @@ function reorder(id: string, front: boolean) {
   const rest = props.drawings.filter((d) => d.id !== id);
   emit('drawn', front ? [...rest, item] : [item, ...rest]);
 }
+
+let copied: { symbol: string; drawing: Drawing } | null = null;
+
+/** A copy placed a little below and to the right, so it does not hide the original. */
+function paste(source: Drawing, from: string) {
+  const d: Drawing = JSON.parse(JSON.stringify(source));
+  d.id = newId();
+  d.locked = false;
+  d.alert = false;
+  // Gold and silver prices are far apart, so move a drawing from the other chart near the current price.
+  const last = bars.at(-1)?.close;
+  const move = from !== props.symbol && last !== undefined ? last - d.points[0].price : 0;
+  d.points = d.points.map((p) => {
+    const price = p.price + move;
+    const y = candles.priceToCoordinate(price);
+    const lower = y === null ? null : candles.coordinateToPrice(y + 24);
+    return { ...p, time: p.time && p.time + SECONDS[props.timeframe] * 5, price: lower ?? price };
+  });
+  add(d);
+}
+
+/** Ctrl (or Cmd on Mac) + Z, Y, C, V, D. */
+function shortcuts(e: KeyboardEvent) {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  if ((e.target as HTMLElement).closest('input:not([type=checkbox]), textarea, select')) return;
+  if (e.code === 'KeyZ' && !e.shiftKey) emit('undo');
+  else if (e.code === 'KeyY' || (e.code === 'KeyZ' && e.shiftKey)) emit('redo');
+  else if (e.code === 'KeyC' && selected.value) copied = { symbol: props.symbol, drawing: JSON.parse(JSON.stringify(selected.value)) };
+  else if (e.code === 'KeyV' && copied) paste(copied.drawing, copied.symbol);
+  else if (e.code === 'KeyD' && selected.value) paste(selected.value, props.symbol);
+  else return;
+  e.preventDefault();
+}
+onMounted(() => window.addEventListener('keydown', shortcuts));
+onBeforeUnmount(() => window.removeEventListener('keydown', shortcuts));
 
 /** Alerts fire once, and only while this page is open. */
 function checkAlerts(before: number, now: number, time: number) {
@@ -199,6 +236,7 @@ onMounted(() => {
     layout: {
       background: { type: ColorType.Solid, color: '#ffffff' },
       textColor: '#131722',
+      fontSize: window.matchMedia('(max-width: 700px), (max-height: 500px)').matches ? 11 : 12,
       // The TradingView credit required by the license is shown in the footer (App.vue).
       attributionLogo: false,
     },

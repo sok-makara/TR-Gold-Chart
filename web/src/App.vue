@@ -18,6 +18,14 @@ const tool = ref('');
 const magnet = ref(false);
 const trend = ref(0);
 const ictMenu = ref(false);
+// Phone layout: which bottom sheet is open, and whether the drawing tools are shown.
+const sheet = ref<'' | 'symbol' | 'time' | 'indicators'>('');
+const drawMode = ref(false);
+function toggleDraw() {
+  drawMode.value = !drawMode.value;
+  sheet.value = '';
+  if (!drawMode.value) tool.value = '';
+}
 function loadIct(): IctOption[] {
   try {
     const saved = JSON.parse(localStorage.getItem('ict4') ?? 'null');
@@ -70,6 +78,30 @@ watch(
   { deep: true },
 );
 
+// Undo and redo: one saved copy of the drawings per finished change, for each symbol.
+const committed: Record<string, string> = {};
+for (const [id, list] of Object.entries(drawings.value)) committed[id] = JSON.stringify(list);
+const past: Record<string, string[]> = { XAUUSD: [], XAGUSD: [] };
+const future: Record<string, string[]> = { XAUUSD: [], XAGUSD: [] };
+function setDrawings(list: Drawing[]) {
+  const id = symbol.value;
+  const next = JSON.stringify(list);
+  drawings.value[id] = list;
+  if (next === committed[id]) return;
+  past[id].push(committed[id]);
+  if (past[id].length > 100) past[id].shift();
+  future[id] = [];
+  committed[id] = next;
+}
+function step(from: Record<string, string[]>, to: Record<string, string[]>) {
+  const id = symbol.value;
+  const saved = from[id].pop();
+  if (saved === undefined) return;
+  to[id].push(committed[id]);
+  committed[id] = saved;
+  drawings.value[id] = JSON.parse(saved);
+}
+
 const change = computed(() => {
   if (!bar.value) return 0;
   return ((bar.value.close - bar.value.open) / bar.value.open) * 100;
@@ -117,8 +149,8 @@ const fmt = (n: number) =>
     <span class="status">{{ status }} · time in UTC</span>
   </div>
 
-  <main>
-    <Toolbar v-model="tool" v-model:magnet="magnet" @clear="drawings[symbol] = []" />
+  <main :class="{ drawmode: drawMode }">
+    <Toolbar v-model="tool" v-model:magnet="magnet" @clear="setDrawings([])" />
     <Chart
       :symbol="symbol"
       :timeframe="timeframe"
@@ -132,10 +164,46 @@ const fmt = (n: number) =>
       @trend="trend = $event"
       @source="source = $event"
       @status="status = $event"
-      @drawn="drawings[symbol] = $event"
+      @drawn="setDrawings($event)"
+      @undo="step(past, future)"
+      @redo="step(future, past)"
       @tool-done="tool = ''"
     />
   </main>
+
+  <div v-if="sheet" class="shade" @click="sheet = ''"></div>
+  <div v-if="sheet" class="sheet">
+    <template v-if="sheet === 'symbol'">
+      <h4>Symbol</h4>
+      <button v-for="s in symbols" :key="s.id" class="line" :class="{ on: symbol === s.id }" @click="symbol = s.id; sheet = ''">
+        <strong>{{ s.id }}</strong><span>{{ s.name }}</span>
+      </button>
+    </template>
+    <template v-else-if="sheet === 'time'">
+      <h4>Interval</h4>
+      <div class="tiles">
+        <button v-for="tf in TIMEFRAMES" :key="tf" :class="{ on: timeframe === tf }" @click="timeframe = tf; sheet = ''">
+          {{ tf }}
+        </button>
+      </div>
+    </template>
+    <template v-else>
+      <h4>Indicators</h4>
+      <label class="line"><input v-model="showSma" type="checkbox" /> SMA 20</label>
+      <label class="line"><input v-model="showEma" type="checkbox" /> EMA 50</label>
+      <h4>ICT</h4>
+      <label v-for="(name, id) in ICT_OPTIONS" :key="id" class="line">
+        <input v-model="ict" type="checkbox" :value="id" /> {{ name }}
+      </label>
+    </template>
+  </div>
+
+  <nav class="tabbar">
+    <button @click="sheet = sheet === 'symbol' ? '' : 'symbol'"><b>{{ symbol }}</b><small>Symbol</small></button>
+    <button @click="sheet = sheet === 'time' ? '' : 'time'"><b>{{ timeframe }}</b><small>Interval</small></button>
+    <button @click="sheet = sheet === 'indicators' ? '' : 'indicators'"><b><i>ƒx</i></b><small>Indicators</small></button>
+    <button :class="{ on: drawMode }" @click="toggleDraw"><b>✎</b><small>Draw</small></button>
+  </nav>
 
   <footer class="credit">
     Charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a>

@@ -77,3 +77,45 @@ main { border-top: 0; }
 .logo { position: absolute; left: 10px; bottom: 34px; z-index: 4; width: 78px; pointer-events: none; }
 .credit { padding: 2px 12px; background: #0f0f0f; color: #9598a1; font-size: 11px; text-align: right; }
 .credit a { color: #dbdbdb; }
+
+/* Phone: full-screen chart, legend on top of it, controls at the bottom */
+.tabbar, .sheet, .shade { display: none; }
+@media (max-width: 700px), (max-height: 500px) {
+  #app { position: relative; }
+  #app > header { display: none; }
+  .quote { position: absolute; top: 0; left: 0; right: 70px; z-index: 6; gap: 0 8px; padding: 6px 8px; font-size: 11px; pointer-events: none; }
+  .quote strong { font-size: 13px; }
+  .price { font-size: 13px; }
+  .trend { padding: 0 6px; }
+  .status { margin-left: 0; }
+  main { flex-direction: column; }
+  .chart-wrap { order: 1; min-height: 0; }
+  .chart { min-height: 0; }
+  .toolbar, .favorites { display: none; }
+  main.drawmode .favorites { display: flex; order: 2; position: static; flex-wrap: nowrap; overflow-x: auto; max-width: none; border-width: 1px 0 0; border-radius: 0; }
+  main.drawmode .toolbar { display: flex; order: 3; flex-direction: row; justify-content: space-around; overflow-x: auto; border-right: 0; border-top: 1px solid #2e2e2e; padding: 4px; }
+  .favorites button { flex: none; white-space: nowrap; padding: 8px 10px; }
+  .toolbar > button { flex: none; width: 40px; height: 40px; }
+  .menu { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; max-height: 60dvh; border-radius: 12px 12px 0 0; z-index: 30; padding-bottom: env(safe-area-inset-bottom); }
+  .logo { width: 40px; bottom: 30px; }
+  .bar { max-width: calc(100% - 12px); }
+  .toast { left: 8px; right: 8px; }
+  .dialog section.grid { grid-template-columns: repeat(2, 1fr); }
+  .tabbar { display: flex; background: #0f0f0f; border-top: 1px solid #2e2e2e; }
+  .tabbar button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px; color: #dbdbdb; border-radius: 0; }
+  .tabbar button:hover:not(:disabled) { background: none; }
+  .tabbar button.on b, .tabbar button.on small { color: #2962ff; }
+  .tabbar b { font-size: 14px; height: 20px; }
+  .tabbar small { font-size: 10px; color: #9598a1; }
+  .shade { display: block; position: fixed; inset: 0; z-index: 24; background: rgba(0,0,0,0.3); }
+  .sheet { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; max-height: 70dvh; overflow-y: auto; background: #1c1c1c; color: #dbdbdb; border-radius: 12px 12px 0 0; padding: 4px 12px calc(16px + env(safe-area-inset-bottom)); }
+  .sheet h4 { margin: 12px 4px 8px; font-size: 12px; color: #9598a1; text-transform: uppercase; }
+  .sheet button { color: #dbdbdb; }
+  .sheet button:hover:not(:disabled) { background: #2e2e2e; }
+  .sheet button.on, .sheet button.on:hover:not(:disabled) { background: #2962ff; color: #fff; }
+  .sheet .line { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 8px; text-align: left; }
+  .sheet input { width: 18px; height: 18px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
+  .tiles button { height: 40px; border: 1px solid #2e2e2e; }
+  .credit { text-align: center; font-size: 9px; }
+}
