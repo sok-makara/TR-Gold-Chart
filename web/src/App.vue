@@ -5,6 +5,7 @@ import Toolbar from './Toolbar.vue';
 import { Drawing, newId } from './drawings';
 import { Bar, TIMEFRAMES } from './indicators';
 import { ICT_OPTIONS, IctOption } from './ict';
+import { account, logout } from './sync';
 
 const symbols = [
   { id: 'XAUUSD', name: 'Gold' },
@@ -213,5 +214,9 @@ const fmt = (n: number) =>
   <footer class="credit">
     Charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a>
     Lightweight Charts™ · Copyright (с) 2025 TradingView, Inc.
+    <template v-if="account.user">
+      · <button class="logout" @click="logout">Log out ({{ account.user }})</button>
+      <span v-if="account.problem" class="down">{{ account.problem }}</span>
+    </template>
   </footer>
 </template>
