@@ -42,6 +42,7 @@ interface Options {
   openSettings: () => void;
   magnet: () => boolean;
   marks: () => Mark[];
+  angle: () => number | null;
 }
 
 export function createDrawingLayer(o: Options) {
@@ -109,6 +110,22 @@ export function createDrawingLayer(o: Options) {
     }
     return { time: toTime(index), price };
   };
+
+  // ----- 0, 45 and 90 degree trendlines -----
+  const lockedAngle = () =>
+    draft && draft.tool === 'trend' && draft.points.length === 1 ? o.angle() : null;
+  /** Where the second point goes when the angle is locked. */
+  const angled = (p: Pt): Anchor => {
+    const first = draft!.points[0];
+    const angle = lockedAngle();
+    if (angle === 0) return { time: toAnchor(p).time, price: first.price };
+    const a = toPixel(first);
+    if (angle === 90) return { time: first.time, price: toAnchor(p).price };
+    const time = toAnchor(p).time;
+    const y = a.y + (p.y > a.y ? 1 : -1) * Math.abs(xOf(time) - a.x);
+    return { time, price: o.series.coordinateToPrice(y) ?? first.price };
+  };
+  const snap = (p: Pt): Pt => (lockedAngle() === null ? p : toPixel(angled(p)));
 
   const size = () => ({
     w: o.host.clientWidth - o.chart.priceScale('right').width(),
@@ -410,7 +427,7 @@ export function createDrawingLayer(o: Options) {
       draft.points = place(id, p);
       return finish();
     }
-    draft.points.push(toAnchor(p));
+    draft.points.push(lockedAngle() === null ? toAnchor(p) : angled(p));
     if (typeof need === 'number' && draft.points.length >= need) finish();
   };
 
@@ -439,7 +456,7 @@ export function createDrawingLayer(o: Options) {
     if (id) {
       o.host.setPointerCapture(e.pointerId);
       if (TOOLS.get(id)!.points === 'free') draft = { id: newId(), tool: id, points: [toAnchor(p, true)] };
-      else addPoint(p);
+      else addPoint(snap(p));
       return;
     }
     const found = pick(p);
@@ -452,7 +469,7 @@ export function createDrawingLayer(o: Options) {
   };
 
   const onMove = (e: PointerEvent) => {
-    mouse = position(e);
+    mouse = snap(position(e));
     if (draft && down && TOOLS.get(draft.tool)!.points === 'free') draft.points.push(toAnchor(mouse, true));
     const target = selected();
     if (!drag || !target) return;

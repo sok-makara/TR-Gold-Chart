@@ -16,6 +16,10 @@ const showSma = ref(true);
 const showEma = ref(false);
 const tool = ref('');
 const magnet = ref(false);
+const angle = ref<number | null>(null); // 0, 45 or 90 for a locked trendline
+watch(tool, (value) => {
+  if (value !== 'trend') angle.value = null;
+});
 const trend = ref(0);
 const ictMenu = ref(false);
 // Phone layout: which bottom sheet is open, and whether the drawing tools are shown.
@@ -150,7 +154,7 @@ const fmt = (n: number) =>
   </div>
 
   <main :class="{ drawmode: drawMode }">
-    <Toolbar v-model="tool" v-model:magnet="magnet" @clear="setDrawings([])" />
+    <Toolbar v-model="tool" v-model:angle="angle" v-model:magnet="magnet" @clear="setDrawings([])" />
     <Chart
       :symbol="symbol"
       :timeframe="timeframe"
@@ -158,6 +162,7 @@ const fmt = (n: number) =>
       :show-ema="showEma"
       :tool="tool"
       :magnet="magnet"
+      :angle="angle"
       :ict="ict"
       :drawings="drawings[symbol]"
       @price="bar = $event"

@@ -23,6 +23,7 @@ const props = defineProps<{
   tool: string;
   drawings: Drawing[];
   magnet: boolean;
+  angle: number | null;
   ict: IctOption[];
 }>();
 const emit = defineEmits<{
@@ -276,6 +277,7 @@ onMounted(() => {
     openSettings: () => (settings.value = true),
     magnet: () => props.magnet,
     marks: () => marks,
+    angle: () => props.angle,
   });
   void load();
   silverTimer = window.setInterval(() => void loadSilver(), 30_000);

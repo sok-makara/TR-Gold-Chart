@@ -14,8 +14,9 @@ button.on, button.on:hover:not(:disabled) { background: #2962ff; color: #fff; }
 .status { margin-left: auto; }
 .badge { background: #fff3c4; color: #7a5600; padding: 2px 8px; border-radius: 4px; }
 main { flex: 1; min-height: 0; display: flex; position: relative; border-top: 1px solid #e0e3eb; }
-.toolbar { display: flex; flex-direction: column; gap: 6px; padding: 6px 4px; border-right: 1px solid #e0e3eb; }
-.toolbar > button { width: 36px; height: 36px; padding: 0; font-size: 18px; }
+.toolbar { overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 6px; padding: 6px 4px; border-right: 1px solid #e0e3eb; }
+.toolbar > button { flex: none; width: 36px; height: 36px; padding: 0; font-size: 18px; }
+.toolbar > button.angle { font-size: 13px; font-weight: 600; }
 .menu { position: absolute; left: 45px; top: 0; bottom: 0; z-index: 10; width: min(290px, calc(100% - 45px)); overflow-y: auto; background: #fff; border: 1px solid #e0e3eb; box-shadow: 0 6px 20px rgba(0,0,0,0.15); padding: 4px 0; }
 .menu h4 { margin: 10px 12px 4px; font-size: 11px; text-transform: uppercase; color: #6a6d78; font-weight: 500; }
 .item { display: flex; align-items: center; }

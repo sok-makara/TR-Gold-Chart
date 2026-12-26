@@ -4,6 +4,7 @@ import { GROUPS, TOOLS } from './tools';
 
 const tool = defineModel<string>({ required: true });
 const magnet = defineModel<boolean>('magnet', { required: true });
+const angle = defineModel<number | null>('angle', { required: true });
 defineEmits<{ clear: [] }>();
 
 const open = ref(-1);
@@ -31,8 +32,13 @@ function star(id: string) {
     : [...favorites.value, id];
 }
 function choose(id: string) {
+  angle.value = null;
   tool.value = id;
   open.value = -1;
+}
+function chooseAngle(value: number) {
+  choose('trend');
+  angle.value = value;
 }
 function onKey(e: KeyboardEvent) {
   if (!e.altKey) return;
@@ -59,6 +65,16 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
       @click="open = open === i ? -1 : i"
     >
       {{ group.icon }}
+    </button>
+    <button
+      v-for="a in [0, 45, 90]"
+      :key="a"
+      class="angle"
+      :class="{ on: angle === a }"
+      :title="`Trendline locked at ${a} degrees`"
+      @click="chooseAngle(a)"
+    >
+      {{ a }}°
     </button>
     <button :class="{ on: magnet }" title="Magnet: snap to open, high, low, close" @click="magnet = !magnet">🧲</button>
     <button title="Remove all drawings" @click="$emit('clear')">🗑</button>
