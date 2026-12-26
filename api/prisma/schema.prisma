@@ -1,0 +1,21 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Candle {
+  source   String // "sample" or "live", so fake and real prices never mix
+  symbol   String // "XAUUSD" or "XAGUSD"
+  interval String // "1m", "1h" or "1d"; other timeframes are calculated from these
+  time     Int // start of the candle, unix seconds (UTC)
+  open     Float
+  high     Float
+  low      Float
+  close    Float
+
+  @@id([source, symbol, interval, time])
+}
