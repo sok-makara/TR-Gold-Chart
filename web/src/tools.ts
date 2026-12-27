@@ -75,7 +75,7 @@ export class Painter {
     c.setLineDash([]);
     if (this.mouse && !this.hit) {
       const r = window.devicePixelRatio || 1;
-      c.lineWidth = Math.max(c.lineWidth, 12);
+      c.lineWidth = Math.max(c.lineWidth, window.matchMedia('(pointer: coarse)').matches ? 30 : 12);
       this.hit =
         c.isPointInStroke(path, this.mouse.x * r, this.mouse.y * r) ||
         (!!fill && c.isPointInPath(path, this.mouse.x * r, this.mouse.y * r));

@@ -57,6 +57,11 @@ export function createDrawingLayer(o: Options) {
   let drag: { from: Pt; start: Pt[]; handle: Handle | null; moved: boolean } | null = null;
   let down: Pt | null = null;
   let frame = 0;
+  // Touch screens: a finger hides the spot it points at, so it moves a crosshair instead.
+  const coarse = window.matchMedia('(pointer: coarse)').matches;
+  let cursor: Pt | null = null; // the crosshair while a tool is chosen
+  let aim: { from: Pt; start: Pt; moved: boolean } | null = null;
+  const aiming = () => coarse && !!o.tool() && TOOLS.get(o.tool())!.points !== 'free';
 
   // ----- converting between (time, price) and pixels -----
   const spacing = () => {
@@ -258,8 +263,9 @@ export function createDrawingLayer(o: Options) {
 
   const dot = (p: Pt, square = false) => {
     c.beginPath();
-    if (square) c.roundRect(p.x - 5, p.y - 5, 10, 10, 2);
-    else c.arc(p.x, p.y, 5, 0, Math.PI * 2);
+    const r = coarse ? 8 : 5;
+    if (square) c.roundRect(p.x - r, p.y - r, r * 2, r * 2, 2);
+    else c.arc(p.x, p.y, r, 0, Math.PI * 2);
     c.fillStyle = '#fff';
     c.fill();
     c.strokeStyle = '#2962ff';
@@ -362,6 +368,30 @@ export function createDrawingLayer(o: Options) {
     c.restore();
   };
 
+  const paintCursor = (at: Pt, w: number, h: number) => {
+    c.save();
+    c.strokeStyle = '#2962ff';
+    c.lineWidth = 1;
+    c.setLineDash([5, 4]);
+    c.beginPath();
+    c.moveTo(0, at.y);
+    c.lineTo(w, at.y);
+    c.moveTo(at.x, 0);
+    c.lineTo(at.x, h);
+    c.stroke();
+    dot(at);
+    const text = draft ? 'Drag to aim · tap to place the next point' : 'Drag to aim · tap to place';
+    c.font = '12px system-ui, sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    const width = c.measureText(text).width + 16;
+    c.fillStyle = 'rgba(19,23,34,0.85)';
+    c.fillRect(w / 2 - width / 2, h - 30, width, 22);
+    c.fillStyle = '#fff';
+    c.fillText(text, w / 2, h - 19);
+    c.restore();
+  };
+
   const render = () => {
     frame = requestAnimationFrame(render);
     const ratio = window.devicePixelRatio || 1;
@@ -380,6 +410,10 @@ export function createDrawingLayer(o: Options) {
     c.clip();
     paintMarks();
     o.list().filter(shown).forEach((d) => paint(d));
+    if (aiming()) {
+      cursor ??= { x: w / 2, y: h / 2 };
+      mouse = snap(cursor);
+    }
     if (draft) {
       const free = TOOLS.get(draft.tool)!.points === 'free';
       paint(free ? draft : { ...draft, points: [...draft.points, toAnchor(mouse)] });
@@ -387,6 +421,7 @@ export function createDrawingLayer(o: Options) {
     }
     const current = selected();
     if (current) handles(current).forEach((h) => dot(h.p, h.square));
+    if (aiming()) paintCursor(mouse, w, h);
     c.restore();
     if (current) axisTags(current);
     o.list().filter((d) => shown(d) && d.style?.priceLabels).forEach((d) =>
@@ -441,7 +476,9 @@ export function createDrawingLayer(o: Options) {
 
   const pick = (p: Pt) => {
     const current = selected();
-    const handle = current && handles(current).find((h) => Math.hypot(h.p.x - p.x, h.p.y - p.y) < 10);
+    const distance = (h: Handle) => Math.hypot(h.p.x - p.x, h.p.y - p.y);
+    const near = current && handles(current).sort((m, n) => distance(m) - distance(n))[0];
+    const handle = near && distance(near) < (coarse ? 24 : 10) ? near : undefined;
     if (current && handle) return { d: current, handle };
     const d = [...o.list()].reverse().find((item) => shown(item) && hits(item, p));
     return d ? { d, handle: null } : null;
@@ -450,9 +487,15 @@ export function createDrawingLayer(o: Options) {
   const onDown = (e: PointerEvent) => {
     const p = position(e);
     const { w, h } = size();
+    if (!e.isPrimary) return;
     if (e.button !== 0 || p.x > w || p.y > h || !o.bars().length) return;
-    mouse = down = p;
     const id = o.tool();
+    if (e.pointerType !== 'mouse' && aiming()) {
+      o.host.setPointerCapture(e.pointerId);
+      aim = { from: p, start: cursor ?? { x: w / 2, y: h / 2 }, moved: false };
+      return;
+    }
+    mouse = down = p;
     if (id) {
       o.host.setPointerCapture(e.pointerId);
       if (TOOLS.get(id)!.points === 'free') draft = { id: newId(), tool: id, points: [toAnchor(p, true)] };
@@ -469,6 +512,20 @@ export function createDrawingLayer(o: Options) {
   };
 
   const onMove = (e: PointerEvent) => {
+    if (!e.isPrimary) return;
+    if (aim) {
+      const p = position(e);
+      const dx = p.x - aim.from.x;
+      const dy = p.y - aim.from.y;
+      if (!aim.moved && Math.hypot(dx, dy) < 8) return; // a shaky tap is still a tap
+      aim.moved = true;
+      const { w, h } = size();
+      cursor = { x: Math.min(w, Math.max(0, aim.start.x + dx)), y: Math.min(h, Math.max(0, aim.start.y + dy)) };
+      mouse = snap(cursor);
+      return;
+    }
+    // A mouse also moves the crosshair on computers with a touch screen.
+    if (e.pointerType === 'mouse') cursor = position(e);
     mouse = snap(position(e));
     if (draft && down && TOOLS.get(draft.tool)!.points === 'free') draft.points.push(toAnchor(mouse, true));
     const target = selected();
@@ -486,8 +543,13 @@ export function createDrawingLayer(o: Options) {
     });
   };
 
-  const onUp = () => {
-    if (drag) {
+  const onUp = (e: PointerEvent) => {
+    if (!e.isPrimary) return;
+    if (aim) {
+      const tapped = !aim.moved && e.type === 'pointerup';
+      aim = null;
+      if (tapped && cursor) addPoint(snap(cursor));
+    } else if (drag) {
       if (drag.moved) o.changed([...o.list()]);
       drag = null;
     } else if (draft && down) {
@@ -560,6 +622,8 @@ export function createDrawingLayer(o: Options) {
     /** Call when the chosen tool changes. */
     toolChanged() {
       draft = null;
+      cursor = null;
+      aim = null;
       if (o.tool()) select('');
       lock(!!o.tool());
     },
