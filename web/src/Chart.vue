@@ -312,6 +312,7 @@ watch(() => props.tool, () => layer.toolChanged());
       @remove="remove"
       @clone="add"
       @reorder="reorder"
+      @angle="layer.turn(selected!.id, $event)"
     />
     <div v-if="message" class="toast" role="alert">
       {{ message }} <button @click="message = ''">✕</button>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { GROUPS, TOOLS } from './tools';
+import { favorites, star } from './favorites';
 
 const tool = defineModel<string>({ required: true });
 const magnet = defineModel<boolean>('magnet', { required: true });
@@ -8,29 +9,6 @@ const angle = defineModel<number | null>('angle', { required: true });
 defineEmits<{ clear: [] }>();
 
 const open = ref(-1);
-function load(): string[] {
-  try {
-    const saved = JSON.parse(localStorage.getItem('favorites') ?? 'null');
-    if (Array.isArray(saved)) return saved.filter((id) => TOOLS.has(id));
-  } catch {
-    /* use the defaults */
-  }
-  return ['trend', 'hline', 'long', 'short'];
-}
-const favorites = ref(load());
-watch(favorites, (v) => {
-  try {
-    localStorage.setItem('favorites', JSON.stringify(v));
-  } catch {
-    /* storage is blocked */
-  }
-});
-
-function star(id: string) {
-  favorites.value = favorites.value.includes(id)
-    ? favorites.value.filter((f) => f !== id)
-    : [...favorites.value, id];
-}
 function choose(id: string) {
   angle.value = null;
   tool.value = id;

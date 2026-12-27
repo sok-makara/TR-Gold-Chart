@@ -9,6 +9,7 @@ import { TOOLS } from './tools';
 
 const props = defineProps<{ drawing: Drawing }>();
 const emit = defineEmits<{
+  angle: [degrees: number];
   update: [d: Drawing];
   remove: [id: string];
   clone: [d: Drawing];
@@ -193,6 +194,10 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked;
           <select :value="s.middleDash" @change="set({ middleDash: Number(value($event)) })">
             <option v-for="(name, i) in DASH_NAMES" :key="name" :value="i">{{ name }}</option>
           </select>
+        </div>
+        <div v-if="isLine && drawing.points.length === 2" class="row">
+          <span>Angle</span>
+          <button v-for="a in [0, 45, 90]" :key="a" :disabled="drawing.locked" @click="emit('angle', a)">{{ a }}°</button>
         </div>
         <template v-if="isRect || isLine">
           <label class="row"><input type="checkbox" :checked="s.extendLeft" @change="set({ extendLeft: checked($event) })" /> Extend left</label>

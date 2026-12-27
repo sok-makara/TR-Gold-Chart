@@ -428,6 +428,25 @@ export function createDrawingLayer(o: Options) {
       d.points.forEach((p) => priceTag(p.price, d.style?.color ?? '#2962ff')));
   };
 
+  // ----- double tap on a touch screen -----
+  let pressed: { id: string; at: Pt } | null = null;
+  let lastTap = { id: '', time: 0 };
+  const tapped = (e: PointerEvent) => {
+    const p = pressed;
+    pressed = null;
+    if (!p || e.type !== 'pointerup') return;
+    const end = position(e);
+    if (Math.hypot(end.x - p.at.x, end.y - p.at.y) > 10) return;
+    if (lastTap.id === p.id && e.timeStamp - lastTap.time < 450) {
+      lastTap = { id: '', time: 0 };
+      // Wait a moment, so this tap does not also press something in the window that opens.
+      setTimeout(() => {
+        select(p.id);
+        o.openSettings();
+      }, 60);
+    } else lastTap = { id: p.id, time: e.timeStamp };
+  };
+
   // ----- mouse and touch -----
   const position = (e: MouseEvent): Pt => {
     const r = o.host.getBoundingClientRect();
@@ -504,6 +523,7 @@ export function createDrawingLayer(o: Options) {
     }
     const found = pick(p);
     select(found?.d.id ?? '');
+    pressed = found && e.pointerType !== 'mouse' ? { id: found.d.id, at: p } : null;
     if (found) {
       lock(true);
       o.host.setPointerCapture(e.pointerId);
@@ -545,10 +565,11 @@ export function createDrawingLayer(o: Options) {
 
   const onUp = (e: PointerEvent) => {
     if (!e.isPrimary) return;
+    tapped(e);
     if (aim) {
-      const tapped = !aim.moved && e.type === 'pointerup';
+      const tap = !aim.moved && e.type === 'pointerup';
       aim = null;
-      if (tapped && cursor) addPoint(snap(cursor));
+      if (tap && cursor) addPoint(snap(cursor));
     } else if (drag) {
       if (drag.moved) o.changed([...o.list()]);
       drag = null;
@@ -631,6 +652,25 @@ export function createDrawingLayer(o: Options) {
       draft = null;
       select('');
       drag = null;
+    },
+    /** Turns a line to 0, 45 or 90 degrees. The first point and the length on screen stay. */
+    turn(id: string, degrees: number) {
+      const d = o.list().find((item) => item.id === id);
+      if (!d || d.locked || d.points.length !== 2) return;
+      const [a, b] = d.points.map(toPixel);
+      const length = Math.hypot(b.x - a.x, b.y - a.y);
+      const right = b.x < a.x ? -1 : 1;
+      const down = b.y > a.y ? 1 : -1;
+      const [first, second] = d.points;
+      let next = second;
+      if (degrees === 0) next = { time: toAnchor({ x: a.x + right * length, y: a.y }, false).time, price: first.price };
+      else if (degrees === 90) next = { time: first.time, price: o.series.coordinateToPrice(a.y + down * length) ?? second.price };
+      else {
+        const time = toAnchor({ x: a.x + (right * length) / Math.SQRT2, y: a.y }).time;
+        const y = a.y + down * Math.abs(xOf(time) - a.x);
+        next = { time, price: o.series.coordinateToPrice(y) ?? second.price };
+      }
+      o.changed(o.list().map((item) => (item.id === id ? { ...item, points: [first, next] } : item)));
     },
     /** Drawings with an alert that the price has just crossed. */
     crossed(before: number, now: number, time: number) {

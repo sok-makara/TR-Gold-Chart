@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import Chart from './Chart.vue';
 import Toolbar from './Toolbar.vue';
+import PhoneBar from './PhoneBar.vue';
 import { Drawing, newId } from './drawings';
 import { Bar, TIMEFRAMES } from './indicators';
 import { ICT_OPTIONS, IctOption } from './ict';
@@ -23,14 +24,6 @@ watch(tool, (value) => {
 });
 const trend = ref(0);
 const ictMenu = ref(false);
-// Phone layout: which bottom sheet is open, and whether the drawing tools are shown.
-const sheet = ref<'' | 'symbol' | 'time' | 'indicators'>('');
-const drawMode = ref(false);
-function toggleDraw() {
-  drawMode.value = !drawMode.value;
-  sheet.value = '';
-  if (!drawMode.value) tool.value = '';
-}
 function loadIct(): IctOption[] {
   try {
     const saved = JSON.parse(localStorage.getItem('ict4') ?? 'null');
@@ -86,8 +79,8 @@ watch(
 // Undo and redo: one saved copy of the drawings per finished change, for each symbol.
 const committed: Record<string, string> = {};
 for (const [id, list] of Object.entries(drawings.value)) committed[id] = JSON.stringify(list);
-const past: Record<string, string[]> = { XAUUSD: [], XAGUSD: [] };
-const future: Record<string, string[]> = { XAUUSD: [], XAGUSD: [] };
+const past = reactive<Record<string, string[]>>({ XAUUSD: [], XAGUSD: [] });
+const future = reactive<Record<string, string[]>>({ XAUUSD: [], XAGUSD: [] });
 function setDrawings(list: Drawing[]) {
   const id = symbol.value;
   const next = JSON.stringify(list);
@@ -154,7 +147,7 @@ const fmt = (n: number) =>
     <span class="status">{{ status }} · time in UTC</span>
   </div>
 
-  <main :class="{ drawmode: drawMode }">
+  <main>
     <Toolbar v-model="tool" v-model:angle="angle" v-model:magnet="magnet" @clear="setDrawings([])" />
     <Chart
       :symbol="symbol"
@@ -177,39 +170,22 @@ const fmt = (n: number) =>
     />
   </main>
 
-  <div v-if="sheet" class="shade" @click="sheet = ''"></div>
-  <div v-if="sheet" class="sheet">
-    <template v-if="sheet === 'symbol'">
-      <h4>Symbol</h4>
-      <button v-for="s in symbols" :key="s.id" class="line" :class="{ on: symbol === s.id }" @click="symbol = s.id; sheet = ''">
-        <strong>{{ s.id }}</strong><span>{{ s.name }}</span>
-      </button>
-    </template>
-    <template v-else-if="sheet === 'time'">
-      <h4>Interval</h4>
-      <div class="tiles">
-        <button v-for="tf in TIMEFRAMES" :key="tf" :class="{ on: timeframe === tf }" @click="timeframe = tf; sheet = ''">
-          {{ tf }}
-        </button>
-      </div>
-    </template>
-    <template v-else>
-      <h4>Indicators</h4>
-      <label class="line"><input v-model="showSma" type="checkbox" /> SMA 20</label>
-      <label class="line"><input v-model="showEma" type="checkbox" /> EMA 50</label>
-      <h4>ICT</h4>
-      <label v-for="(name, id) in ICT_OPTIONS" :key="id" class="line">
-        <input v-model="ict" type="checkbox" :value="id" /> {{ name }}
-      </label>
-    </template>
-  </div>
-
-  <nav class="tabbar">
-    <button @click="sheet = sheet === 'symbol' ? '' : 'symbol'"><b>{{ symbol }}</b><small>Symbol</small></button>
-    <button @click="sheet = sheet === 'time' ? '' : 'time'"><b>{{ timeframe }}</b><small>Interval</small></button>
-    <button @click="sheet = sheet === 'indicators' ? '' : 'indicators'"><b><i>ƒx</i></b><small>Indicators</small></button>
-    <button :class="{ on: drawMode }" @click="toggleDraw"><b>✎</b><small>Draw</small></button>
-  </nav>
+  <PhoneBar
+    v-model:symbol="symbol"
+    v-model:timeframe="timeframe"
+    v-model:show-sma="showSma"
+    v-model:show-ema="showEma"
+    v-model:ict="ict"
+    v-model:tool="tool"
+    v-model:angle="angle"
+    v-model:magnet="magnet"
+    :symbols="symbols"
+    :can-undo="past[symbol].length > 0"
+    :can-redo="future[symbol].length > 0"
+    @undo="step(past, future)"
+    @redo="step(future, past)"
+    @clear="setDrawings([])"
+  />
 
   <footer class="credit">
     Charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a>

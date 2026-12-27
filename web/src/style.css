@@ -79,48 +79,6 @@ main { border-top: 0; }
 .credit { padding: 2px 12px; background: #0f0f0f; color: #9598a1; font-size: 11px; text-align: right; }
 .credit a { color: #dbdbdb; }
 
-/* Phone: full-screen chart, legend on top of it, controls at the bottom */
-.tabbar, .sheet, .shade { display: none; }
-@media (max-width: 700px), (max-height: 500px) {
-  #app { position: relative; }
-  #app > header { display: none; }
-  .quote { position: absolute; top: 0; left: 0; right: 70px; z-index: 6; gap: 0 8px; padding: 6px 8px; font-size: 11px; pointer-events: none; }
-  .quote strong { font-size: 13px; }
-  .price { font-size: 13px; }
-  .trend { padding: 0 6px; }
-  .status { margin-left: 0; }
-  main { flex-direction: column; }
-  .chart-wrap { order: 1; min-height: 0; }
-  .chart { min-height: 0; }
-  .toolbar, .favorites { display: none; }
-  main.drawmode .favorites { display: flex; order: 2; position: static; flex-wrap: nowrap; overflow-x: auto; max-width: none; border-width: 1px 0 0; border-radius: 0; }
-  main.drawmode .toolbar { display: flex; order: 3; flex-direction: row; justify-content: space-around; overflow-x: auto; border-right: 0; border-top: 1px solid #2e2e2e; padding: 4px; }
-  .favorites button { flex: none; white-space: nowrap; padding: 8px 10px; }
-  .toolbar > button { flex: none; width: 40px; height: 40px; }
-  .menu { position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; max-height: 60dvh; border-radius: 12px 12px 0 0; z-index: 30; padding-bottom: env(safe-area-inset-bottom); }
-  .logo { width: 40px; bottom: 30px; }
-  .bar { max-width: calc(100% - 12px); }
-  .toast { left: 8px; right: 8px; }
-  .dialog section.grid { grid-template-columns: repeat(2, 1fr); }
-  .tabbar { display: flex; background: #0f0f0f; border-top: 1px solid #2e2e2e; }
-  .tabbar button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px; color: #dbdbdb; border-radius: 0; }
-  .tabbar button:hover:not(:disabled) { background: none; }
-  .tabbar button.on b, .tabbar button.on small { color: #2962ff; }
-  .tabbar b { font-size: 14px; height: 20px; }
-  .tabbar small { font-size: 10px; color: #9598a1; }
-  .shade { display: block; position: fixed; inset: 0; z-index: 24; background: rgba(0,0,0,0.3); }
-  .sheet { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; max-height: 70dvh; overflow-y: auto; background: #1c1c1c; color: #dbdbdb; border-radius: 12px 12px 0 0; padding: 4px 12px calc(16px + env(safe-area-inset-bottom)); }
-  .sheet h4 { margin: 12px 4px 8px; font-size: 12px; color: #9598a1; text-transform: uppercase; }
-  .sheet button { color: #dbdbdb; }
-  .sheet button:hover:not(:disabled) { background: #2e2e2e; }
-  .sheet button.on, .sheet button.on:hover:not(:disabled) { background: #2962ff; color: #fff; }
-  .sheet .line { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 8px; text-align: left; }
-  .sheet input { width: 18px; height: 18px; }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
-  .tiles button { height: 40px; border: 1px solid #2e2e2e; }
-  .credit { text-align: center; font-size: 9px; }
-}
-
 .login { margin: auto; display: flex; flex-direction: column; gap: 12px; width: min(300px, 90vw); }
 .login img { width: 96px; margin: 0 auto 8px; }
 .login input { font: 16px system-ui, sans-serif; padding: 10px; border: 1px solid #d1d4dc; border-radius: 6px; }
@@ -130,10 +88,66 @@ main { border-top: 0; }
 .credit .logout { padding: 0; font: inherit; color: #dbdbdb; text-decoration: underline; }
 .credit .logout:hover:not(:disabled) { background: none; }
 
+/* The selected button on the dark bars is white */
+#app > header button.on, #app > header button.on:hover:not(:disabled),
+.toolbar button.on, .toolbar button.on:hover, .favorites button.on, .favorites button.on:hover,
+.bar button.on, .bar button.on:hover, .pop > button.on, .pop > button.on:hover { background: #fff; color: #0f0f0f; }
+.item.on .name { background: #3a3a3a; }
+
 /* A finger drag on the chart belongs to the chart and drawings, never to the page */
 .chart { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+/* Phone: the chart fills the screen; two round bars below, everything else opens from them */
+.phone { display: none; }
 @media (max-width: 700px), (max-height: 500px) {
-  .tabbar button.on, .tabbar button.on:hover:not(:disabled) { background: none; }
-  main.drawmode .toolbar { gap: 0; padding: 4px 2px; }
-  .toolbar > button, .toolbar > button.angle { width: 35px; }
+  #app { position: relative; background: #0f0f0f; }
+  #app > header, .toolbar, .favorites { display: none; }
+  .phone { display: block; }
+  main { background: #fff; border-radius: 0 0 18px 18px; overflow: hidden; }
+  .chart { min-height: 0; }
+  .quote { position: absolute; top: 0; left: 0; right: 70px; z-index: 6; gap: 0 8px; padding: 6px 8px; font-size: 11px; pointer-events: none; }
+  .quote strong, .price { font-size: 13px; }
+  .trend { padding: 0 6px; }
+  .status { margin-left: 0; }
+  .logo { width: 36px; left: 108px; bottom: 30px; }
+  .bar { max-width: calc(100% - 12px); }
+  .toast { left: 8px; right: 8px; }
+  .dialog section.grid { grid-template-columns: repeat(2, 1fr); }
+  .credit { text-align: center; font-size: 8px; padding: 0 4px 2px; }
+
+  .phone button { color: #e0e0e0; }
+  .phone button:hover:not(:disabled) { background: none; }
+  .phone button:disabled { opacity: 0.35; }
+  .pbar { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px 4px; }
+  .pill { display: flex; align-items: center; background: #262626; border-radius: 24px; height: 44px; padding: 0 6px; }
+  .phone .pill button { min-width: 48px; height: 40px; font-size: 18px; border-radius: 20px; }
+  .phone button.pill.psymbol { font-size: 14px; padding: 0 18px; gap: 6px; border-radius: 24px; background: #262626; }
+  .phone .pill button.on { background: #fff; color: #0f0f0f; }
+  .pfloat { position: absolute; left: 8px; bottom: 100px; z-index: 7; display: flex; gap: 6px; }
+  .phone .pfloat button { width: 42px; height: 42px; border-radius: 50%; font-size: 22px; background: rgba(38,38,38,0.85); }
+  .pfav { position: absolute; top: 74px; left: 8px; z-index: 7; display: flex; max-width: calc(100% - 80px); overflow-x: auto; scrollbar-width: none; background: #1c1c1c; border-radius: 12px; padding: 2px; }
+  .phone .pfav button { flex: none; padding: 4px; }
+  .phone .pfav button.on { background: #3a3a3a; }
+
+  .shade { position: fixed; inset: 0; z-index: 24; background: rgba(0,0,0,0.4); }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; max-height: 75dvh; overflow-y: auto; background: #1c1c1c; color: #e0e0e0; border-radius: 20px 20px 0 0; padding: 0 14px calc(20px + env(safe-area-inset-bottom)); }
+  .sheet.draw { height: 85dvh; max-height: 85dvh; }
+  .sheet header { display: flex; justify-content: center; align-items: center; position: sticky; top: 0; z-index: 1; background: #1c1c1c; border: 0; padding: 14px 0; font-size: 17px; }
+  .phone .sheet header button { position: absolute; right: 0; width: 36px; height: 36px; border-radius: 50%; background: #2e2e2e; }
+  .sheet h4 { margin: 12px 4px 8px; font-size: 12px; color: #9598a1; text-transform: uppercase; }
+  .sheet input[type='search'] { width: 100%; font: 16px system-ui, sans-serif; padding: 10px 16px; border: 0; border-radius: 22px; background: #2e2e2e; color: #fff; }
+  .tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 10px 0; }
+  .phone .tabs button { flex: none; padding: 8px 14px; border-radius: 12px; color: #9598a1; }
+  .phone .tabs button.on { background: #333; color: #fff; }
+  .sheet .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding-top: 4px; }
+  .tile { position: relative; display: flex; }
+  .phone .tile > button:first-child { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 90px; padding: 8px 4px; font-size: 11px; background: #2a2a2a; border-radius: 14px; }
+  .tile b { font-size: 22px; line-height: 32px; }
+  .phone .tile > button.on { outline: 2px solid #fff; }
+  .phone .tile .star { position: absolute; top: 0; right: 0; padding: 4px 8px; color: #f5a623; }
+  .phone .line { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 0 4px; text-align: left; }
+  .line input { width: 18px; height: 18px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
+  .phone .tiles button { height: 40px; background: #2a2a2a; border-radius: 10px; }
+  .phone .tiles button.on { background: #fff; color: #0f0f0f; }
 }
